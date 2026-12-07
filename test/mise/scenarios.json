@@ -25,6 +25,7 @@
                 "nodeVersion": "24",
                 "installNpm": true
             },
+            "antigravity": {},
             "claude": {},
             "cursor": {},
             "opencode": {},
