@@ -11,6 +11,9 @@
             "description": "Select the Antigravity CLI version to install."
         }
     },
+    "containerEnv": {
+        "AGY_CLI_DISABLE_AUTO_UPDATE": "true"
+    },
     "dependsOn": {
         "ghcr.io/davzucky/devcontainers-features-wolfi/mise:1": {}
     }
