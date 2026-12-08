@@ -19,7 +19,7 @@ Installs OpenAI Codex CLI through mise on Wolfi base images.
 
 ## Usage notes
 
-- Uses mise's native Codex distribution; Node.js and npm are not required.
+- The system alias in `/etc/mise/conf.d/codex.toml` pins `codex` to mise's native `aqua:openai/codex` backend for image and workspace installs, preventing fallback to `npm:@openai/codex`. Node.js and npm are not required.
 - `version` defaults to `latest`. Explicit release versions, with or without a leading `v`, are supported.
 - The image records a shared default in `/etc/mise/conf.d/codex.toml`. Trusted workspace `mise.toml` files can override it with `codex = "<version>"` under `[tools]`. Run `mise install` as the container running user to install missing versions.
 - Run `codex` inside the container to sign in, following the [official Codex CLI guide](https://learn.chatgpt.com/docs/codex/cli).

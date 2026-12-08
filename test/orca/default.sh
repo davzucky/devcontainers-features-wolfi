@@ -6,6 +6,7 @@ source dev-container-features-test-lib
 check "mise installed" mise --version
 check "Orca uses mise shim" bash -c 'test "$(command -v orca-ide)" = /usr/local/share/mise/shims/orca-ide'
 check "Orca installed" orca-ide --version
+check "Node not installed" sh -c '! command -v node'
 check "no bundled Node shim" test ! -e /usr/local/share/mise/shims/node
 check "startup hook installed" test -x /usr/local/share/orca-devpod-start.sh
 check "autostart disabled" /usr/local/share/orca-devpod-start.sh

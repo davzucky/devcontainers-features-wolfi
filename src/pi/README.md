@@ -7,7 +7,7 @@ Installs Pi coding agent on Wolfi base images and optionally copies selected Pi 
 
 ```json
 "features": {
-    "ghcr.io/davzucky/devcontainers-features-wolfi/pi:2": {}
+    "ghcr.io/davzucky/devcontainers-features-wolfi/pi:3": {}
 }
 ```
 
@@ -29,10 +29,10 @@ Installs Pi coding agent on Wolfi base images and optionally copies selected Pi 
 
 ## Usage notes
 
-- Version 2 uses the `mise:1` feature. `version` defaults to `latest`; explicit pins remain supported.
+- Version 3 removes the mandatory `node:1` dependency and keeps Pi Node-free by default. Compose this feature with this repository's `node` feature (with `installNpm: true`) if you install npm-based Pi packages.
+- Uses the `mise:1` feature. `version` defaults to `latest`; explicit pins remain supported.
+- The system alias in `/etc/mise/conf.d/pi.toml` pins `pi` to mise's native `aqua:earendil-works/pi` backend for image and workspace installs, preventing fallback to `npm:@earendil-works/pi-coding-agent`.
 - Commands resolve through mise shims. Trusted workspace `mise.toml` files can override the image's default version; run `mise install` as the container running user to install missing versions.
-- Pi uses mise's native distribution. The feature also depends on the apk-backed `node:1` feature with Node 24 and npm for Pi package installation.
-- Version 2 removes `packageManager` and `nodeVersion`; configure Node through the `node` feature when needed.
 - The feature bind-mounts `${localEnv:TEMP:/tmp}/pi` to `/tmp/pi-host-tmp`.
 - To copy shared cross-harness skills from `~/.agents/skills`, compose this feature with the `agent-skills` feature. `copySkills` only copies Pi-specific skills from `~/.pi/agent/skills`.
 - Use the host scripts in `src/pi/host/pi-agent-copy` (POSIX) and `src/pi/host/pi-agent-copy.cmd` (Windows). Call the shared base name `pi-agent-copy` from `initializeCommand` so each OS resolves the right script.

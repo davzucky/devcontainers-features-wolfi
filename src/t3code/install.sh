@@ -30,23 +30,22 @@ case "${PORT}" in
         ;;
 esac
 
+case "$(uname -m)" in
+    x86_64) ARCH="x64" ;;
+    aarch64|arm64) ARCH="arm64" ;;
+    *)
+        echo "Unsupported T3 Code architecture: $(uname -m)"
+        exit 1
+        ;;
+esac
+
 apk update
-apk add --no-cache ca-certificates curl libatomic
+apk add --no-cache ca-certificates curl libatomic libgcc libstdc++
 
-if ! command -v node >/dev/null 2>&1; then
-    echo "node is required. Compose t3code with the node feature."
-    exit 1
-fi
-
-if ! command -v npm >/dev/null 2>&1; then
-    echo "npm is required. Compose t3code with the node feature using installNpm=true."
-    exit 1
-fi
-
-# Keep build approvals when a workspace selects another T3 version.
-cat > /etc/mise/conf.d/t3code.toml <<'EOF'
+# Keep image and project installs on the native GitHub release tarball backend.
+cat > /etc/mise/conf.d/t3code.toml <<EOF
 [tool_alias]
-t3 = 'npm:t3[allow_builds=["node-pty","msgpackr-extract"]]'
+t3 = "github:pingdotgg/t3code[version_prefix=v,asset_pattern=t3-*-linux-${ARCH}.tar.gz]"
 EOF
 
 RESOLVED_VERSION=${VERSION#v}
@@ -60,7 +59,7 @@ case "${RESOLVED_VERSION}" in
         ;;
 esac
 printf '\n[tools]\nt3 = "%s"\n' "${RESOLVED_VERSION}" >> /etc/mise/conf.d/t3code.toml
-MISE_NPM_PACKAGE_MANAGER=npm mise install --system t3
+mise install --system t3
 mise reshim --system
 export PATH="/usr/local/share/mise/shims:${PATH}"
 command -v t3
@@ -119,7 +118,11 @@ fi
 mkdir -p "${WORKSPACE_DIR}"
 
 echo "Starting T3 Code server on ${HOST}:${PORT} with base directory ${BASE_DIR}"
-nohup env T3CODE_NO_BROWSER=1 t3 serve --host "${HOST}" --port "${PORT}" --base-dir "${BASE_DIR}" "${WORKSPACE_DIR}" >"${LOG_FILE}" 2>&1 < /dev/null &
+if command -v setsid >/dev/null 2>&1; then
+    setsid env T3CODE_NO_BROWSER=1 t3 serve --host "${HOST}" --port "${PORT}" --base-dir "${BASE_DIR}" "${WORKSPACE_DIR}" >"${LOG_FILE}" 2>&1 < /dev/null &
+else
+    nohup env T3CODE_NO_BROWSER=1 t3 serve --host "${HOST}" --port "${PORT}" --base-dir "${BASE_DIR}" "${WORKSPACE_DIR}" >"${LOG_FILE}" 2>&1 < /dev/null &
+fi
 echo "$!" > "${PID_FILE}"
 
 READY=0

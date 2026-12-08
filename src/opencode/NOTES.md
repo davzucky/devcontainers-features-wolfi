@@ -1,7 +1,7 @@
 ## Usage notes
 
 - Version 2 uses the `mise:1` feature. `version` defaults to `latest`; explicit pins remain supported.
-- The system alias pins `opencode` to mise's `aqua:anomalyco/opencode` backend for image and workspace installs. It downloads native binaries and requires no Node.js or npm.
+- The system alias in `/etc/mise/conf.d/opencode.toml` pins `opencode` to mise's `github:anomalyco/opencode[version_prefix=v]` backend for image and workspace installs. It downloads native Linux archives directly from GitHub Releases with checksum and artifact attestation verification (covering `1.x` and `2.2.0+`) and requires no Node.js or npm.
 - Commands resolve through mise shims. Trusted workspace `mise.toml` files can override the image's default version; run `mise install` as the container running user to install missing versions.
 - `version` supports `latest`, resolved by mise, or an explicit version with or without a leading `v`.
 - The installer ensures `ripgrep` (`rg`) is present because `opencode` requires it.

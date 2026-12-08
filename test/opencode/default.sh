@@ -8,6 +8,7 @@ check "mise on PATH" mise --version
 
 check "opencode installed" opencode --version
 check "Node not installed" sh -c '! command -v node'
+check "native backend pinned" grep -q 'opencode = "github:anomalyco/opencode\[version_prefix=v\]"' /etc/mise/conf.d/opencode.toml
 check "ripgrep installed" rg --version
 check "auth copy flag missing" test ! -f /usr/local/share/opencode-copyauth.flag
 check "config copy flag missing" test ! -f /usr/local/share/opencode-copyconfig.flag

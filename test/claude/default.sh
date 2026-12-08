@@ -7,6 +7,7 @@ source dev-container-features-test-lib
 check "mise on PATH" mise --version
 
 check "claude installed" claude --version
+check "Node not installed" sh -c '! command -v node'
 check "settings copy flag missing" test ! -f /usr/local/share/claude-copysettings.flag
 
 TARGET_HOME="${HOME}"
