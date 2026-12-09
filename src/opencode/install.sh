@@ -8,10 +8,10 @@ COPY_CONFIG=${COPYCONFIG:-"false"}
 apk update
 apk add --no-cache ca-certificates libgcc libstdc++ ripgrep
 
-# Keep image and project installs on the native binary backend.
+# Keep image and project installs on the native GitHub release backend.
 cat > /etc/mise/conf.d/opencode.toml <<'EOF'
 [tool_alias]
-opencode = "aqua:anomalyco/opencode"
+opencode = "github:anomalyco/opencode[version_prefix=v]"
 EOF
 
 mise install --system "opencode@${VERSION#v}"

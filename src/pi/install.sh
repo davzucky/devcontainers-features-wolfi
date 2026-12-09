@@ -40,6 +40,12 @@ validate_boolean COPY_ALL "${COPY_ALL}"
 apk update
 apk add --no-cache ca-certificates libgcc libstdc++
 
+# Keep image and project installs on the native binary backend.
+cat > /etc/mise/conf.d/pi.toml <<'EOF'
+[tool_alias]
+pi = "aqua:earendil-works/pi"
+EOF
+
 mise install --system "pi@${VERSION#v}"
 mise use --pin --path /etc/mise/conf.d/pi.toml "pi@${VERSION#v}"
 mise reshim --system

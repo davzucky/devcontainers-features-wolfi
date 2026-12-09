@@ -1,14 +1,14 @@
 {
     "name": "t3code",
     "id": "t3code",
-    "version": "2.0.1",
+    "version": "3.0.0",
     "description": "Installs T3 Code CLI on Wolfi base images and optionally starts a persistent headless T3 server for DevPod workspaces.",
     "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/t3code",
     "options": {
         "version": {
             "type": "string",
             "default": "latest",
-            "description": "Select the T3 Code CLI npm package version to install."
+            "description": "Select the T3 Code CLI version to install."
         },
         "autoStart": {
             "type": "boolean",
@@ -38,10 +38,6 @@
     },
     "postStartCommand": "/usr/local/share/t3code-devpod-start.sh",
     "dependsOn": {
-        "ghcr.io/davzucky/devcontainers-features-wolfi/mise:1": {},
-        "ghcr.io/davzucky/devcontainers-features-wolfi/node:1": {
-            "nodeVersion": "24",
-            "installNpm": true
-        }
+        "ghcr.io/davzucky/devcontainers-features-wolfi/mise:1": {}
     }
 }

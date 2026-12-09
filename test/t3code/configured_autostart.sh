@@ -4,6 +4,7 @@ set -e
 source dev-container-features-test-lib
 
 check "t3 installed" t3 --version
+check "Node not installed" sh -c '! command -v node'
 check "startup hook installed" test -x /usr/local/share/t3code-devpod-start.sh
 check "configured base dir present in hook" grep -q '/tmp/devpod-t3/t3' /usr/local/share/t3code-devpod-start.sh
 check "configured port present in hook" grep -q '3773' /usr/local/share/t3code-devpod-start.sh

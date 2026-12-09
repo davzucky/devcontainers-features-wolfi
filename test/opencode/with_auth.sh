@@ -35,6 +35,8 @@ fi
 TARGET_AUTH="${TARGET_HOME}/.local/share/opencode/auth.json"
 SOURCE_AUTH="/tmp/opencode-host-tmp/auth.json"
 
+check "opencode installed" opencode --version
+check "Node not installed" sh -c '! command -v node'
 check "auth copy hook installed" test -f /usr/local/share/opencode-auth-copy.sh
 check "auth copy flag installed" test -f /usr/local/share/opencode-copyauth.flag
 

@@ -12,6 +12,7 @@ TARGET_AGENT="${PI_CODING_AGENT_DIR:-${HOOK_TARGET_HOME}/.pi/agent}"
 
 check "pi command exists" command -v pi
 check "pi version works" pi --version
+check "Node not installed" sh -c '! command -v node'
 check "copy hook installed" test -f /usr/local/share/pi-agent-copy.sh
 check "copy all flag installed" test -f /usr/local/share/pi-copyall.flag
 check "settings copied" test -f "${TARGET_AGENT}/settings.json"
