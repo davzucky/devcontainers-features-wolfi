@@ -1,0 +1,20 @@
+{
+    "name": "antigravity",
+    "id": "antigravity",
+    "version": "1.0.0",
+    "description": "Installs Google Antigravity CLI through mise on Wolfi base images.",
+    "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/antigravity",
+    "options": {
+        "version": {
+            "type": "string",
+            "default": "latest",
+            "description": "Select the Antigravity CLI version to install."
+        }
+    },
+    "containerEnv": {
+        "AGY_CLI_DISABLE_AUTO_UPDATE": "true"
+    },
+    "dependsOn": {
+        "ghcr.io/davzucky/devcontainers-features-wolfi/mise:1": {}
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "default": {
+        "image": "chainguard/wolfi-base:latest",
+        "features": {
+            "bash": {},
+            "antigravity": {}
+        }
+    },
+    "pinned": {
+        "image": "chainguard/wolfi-base:latest",
+        "features": {
+            "bash": {},
+            "antigravity": {
+                "version": "v1.5.24"
+            }
+        }
+    }
+}
