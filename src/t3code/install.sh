@@ -40,7 +40,39 @@ case "$(uname -m)" in
 esac
 
 apk update
-apk add --no-cache ca-certificates curl libatomic libgcc libstdc++
+apk add --no-cache \
+    ca-certificates \
+    curl \
+    libatomic \
+    libgcc \
+    libstdc++ \
+    alsa-lib \
+    at-spi2-core \
+    dbus-libs \
+    font-liberation \
+    fontconfig \
+    glib \
+    libatk-1.0 \
+    libatk-bridge-2.0 \
+    libexpat1 \
+    libnspr \
+    libnss \
+    libudev \
+    libx11-6 \
+    libxcb \
+    libxcomposite \
+    libxdamage \
+    libxext6 \
+    libxfixes \
+    libxkbcommon \
+    libxrandr \
+    mesa-gbm
+
+command -v fc-match >/dev/null 2>&1
+if [ -z "$(fc-match --format='%{file}' sans-serif)" ]; then
+    echo "Failed to resolve a default sans-serif font via fontconfig"
+    exit 1
+fi
 
 # Keep image and project installs on the native GitHub release tarball backend.
 cat > /etc/mise/conf.d/t3code.toml <<EOF
