@@ -4,15 +4,60 @@ set -e
 VERSION=${VERSION:-"latest"}
 COPY_SETTINGS=${COPYSETTINGS:-"false"}
 
+case "${VERSION}" in
+    latest|stable)
+        ;;
+    *)
+        RESOLVED_VERSION=${VERSION#v}
+        case "${RESOLVED_VERSION}" in
+            ''|latest|stable|*[!a-zA-Z0-9.+-]*)
+                printf '%s\n' "Unsupported Claude Code version: ${VERSION}" >&2
+                exit 1
+                ;;
+        esac
+        ;;
+esac
+
+resolve_latest_version() {
+    MISE_LATEST_STATUS=0
+    RESOLVED_VERSION=$(mise latest claude) || MISE_LATEST_STATUS=$?
+    if [ "${MISE_LATEST_STATUS}" -ne 0 ] || [ -z "${RESOLVED_VERSION}" ]; then
+        MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+        printf '%s\n' "Failed to resolve latest Claude Code version via 'mise latest claude' (exit status: ${MISE_LATEST_STATUS}, mise: ${MISE_VERSION_INFO:-unknown})." >&2
+        printf '%s\n' "Diagnostics (MISE_DEBUG=1 mise latest claude):" >&2
+        MISE_DEBUG=1 mise latest claude >&2 || true
+        printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and storage.googleapis.com, or pin an explicit 'version' option (for example: '2.1.2')." >&2
+        exit 1
+    fi
+    case "${RESOLVED_VERSION}" in
+        latest|stable|*[!a-zA-Z0-9.+-]*)
+            MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+            printf '%s\n' "Failed to resolve latest Claude Code version: 'mise latest claude' returned unexpected value '${RESOLVED_VERSION}' (mise: ${MISE_VERSION_INFO:-unknown})." >&2
+            printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and storage.googleapis.com, or pin an explicit 'version' option (for example: '2.1.2')." >&2
+            exit 1
+            ;;
+    esac
+}
+
 apk update
 apk add --no-cache ca-certificates curl libgcc libstdc++ ripgrep
 
 if [ "${VERSION}" = "stable" ]; then
-    VERSION=$(curl -fsSL https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/stable)
-    if [ -z "${VERSION}" ]; then
-        echo "Failed to resolve stable Claude Code version"
+    CURL_STATUS=0
+    RESOLVED_VERSION=$(curl -fsSL https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/stable) || CURL_STATUS=$?
+    if [ "${CURL_STATUS}" -ne 0 ] || [ -z "${RESOLVED_VERSION}" ]; then
+        printf '%s\n' "Failed to resolve stable Claude Code version from storage.googleapis.com (exit status: ${CURL_STATUS})." >&2
+        printf '%s\n' "Hint: Verify network/proxy access to storage.googleapis.com, or pin an explicit 'version' option (for example: '2.1.2')." >&2
         exit 1
     fi
+    RESOLVED_VERSION=${RESOLVED_VERSION#v}
+    case "${RESOLVED_VERSION}" in
+        ''|latest|stable|*[!a-zA-Z0-9.+-]*)
+            printf '%s\n' "Failed to resolve stable Claude Code version: upstream returned unexpected value '${RESOLVED_VERSION}'." >&2
+            printf '%s\n' "Hint: Verify network/proxy access to storage.googleapis.com, or pin an explicit 'version' option (for example: '2.1.2')." >&2
+            exit 1
+            ;;
+    esac
 fi
 
 # The HTTP backend verifies upstream manifest checksums for older releases too.
@@ -20,16 +65,9 @@ cat > /etc/mise/conf.d/claude.toml <<'EOF'
 [tool_alias]
 claude = "http:claude"
 EOF
-RESOLVED_VERSION=${VERSION#v}
-if [ "${RESOLVED_VERSION}" = "latest" ]; then
-    RESOLVED_VERSION=$(mise latest claude)
+if [ "${VERSION}" = "latest" ]; then
+    resolve_latest_version
 fi
-case "${RESOLVED_VERSION}" in
-    ''|*[!a-zA-Z0-9.+-]*)
-        echo "Unsupported Claude Code version: ${VERSION}"
-        exit 1
-        ;;
-esac
 printf '\n[tools]\nclaude = "%s"\n' "${RESOLVED_VERSION}" >> /etc/mise/conf.d/claude.toml
 mise install --system claude
 mise reshim --system
