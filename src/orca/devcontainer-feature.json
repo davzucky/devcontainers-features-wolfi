@@ -1,7 +1,7 @@
 {
     "name": "Orca ADE",
     "id": "orca",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Installs Orca ADE through mise on Wolfi base images and optionally starts a persistent headless Orca server for DevPod workspaces.",
     "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/orca",
     "options": {

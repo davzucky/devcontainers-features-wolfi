@@ -4,6 +4,41 @@ set -e
 VERSION=${VERSION:-"latest"}
 COPY_AUTH=${COPYAUTH:-"false"}
 
+case "${VERSION}" in
+    latest)
+        ;;
+    *)
+        RESOLVED_VERSION=${VERSION#v}
+        case "${RESOLVED_VERSION}" in
+            ''|latest|*[!a-zA-Z0-9.+-]*)
+                printf '%s\n' "Unsupported cursor-agent version: ${VERSION}" >&2
+                exit 1
+                ;;
+        esac
+        ;;
+esac
+
+resolve_latest_version() {
+    MISE_LATEST_STATUS=0
+    RESOLVED_VERSION=$(mise latest cursor-agent) || MISE_LATEST_STATUS=$?
+    if [ "${MISE_LATEST_STATUS}" -ne 0 ] || [ -z "${RESOLVED_VERSION}" ]; then
+        MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+        printf '%s\n' "Failed to resolve latest cursor-agent version via 'mise latest cursor-agent' (exit status: ${MISE_LATEST_STATUS}, mise: ${MISE_VERSION_INFO:-unknown})." >&2
+        printf '%s\n' "Diagnostics (MISE_DEBUG=1 mise latest cursor-agent):" >&2
+        MISE_DEBUG=1 mise latest cursor-agent >&2 || true
+        printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and cursor.com/install, or pin an explicit 'version' option (for example: '2026.01.28-fd13201')." >&2
+        exit 1
+    fi
+    case "${RESOLVED_VERSION}" in
+        latest|*[!a-zA-Z0-9.+-]*)
+            MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+            printf '%s\n' "Failed to resolve latest cursor-agent version: 'mise latest cursor-agent' returned unexpected value '${RESOLVED_VERSION}' (mise: ${MISE_VERSION_INFO:-unknown})." >&2
+            printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and cursor.com/install, or pin an explicit 'version' option (for example: '2026.01.28-fd13201')." >&2
+            exit 1
+            ;;
+    esac
+}
+
 apk update
 apk add --no-cache ca-certificates bash libgcc libstdc++
 
@@ -11,24 +46,18 @@ apk add --no-cache ca-certificates bash libgcc libstdc++
 # A backend alias also applies these options to project-selected versions.
 cat > /etc/mise/conf.d/cursor.toml <<'EOF'
 [tool_alias]
-cursor-agent = '''http:cursor-agent[bin_path=bin,postinstall='mkdir -p "$MISE_TOOL_INSTALL_PATH/bin" && ln -sf ../dist-package/cursor-agent "$MISE_TOOL_INSTALL_PATH/bin/cursor-agent" && ln -sf ../dist-package/cursor-agent "$MISE_TOOL_INSTALL_PATH/bin/agent"']'''
+cursor-agent = '''http:cursor-agent[bin_path=bin,filter_bins="cursor-agent,agent",postinstall='mkdir -p "$MISE_TOOL_INSTALL_PATH/bin" && ln -sf ../dist-package/cursor-agent "$MISE_TOOL_INSTALL_PATH/bin/cursor-agent" && ln -sf ../dist-package/cursor-agent "$MISE_TOOL_INSTALL_PATH/bin/agent"']'''
 EOF
 
-RESOLVED_VERSION=${VERSION#v}
-if [ "${RESOLVED_VERSION}" = "latest" ]; then
-    RESOLVED_VERSION=$(mise latest cursor-agent)
+if [ "${VERSION}" = "latest" ]; then
+    resolve_latest_version
 fi
-case "${RESOLVED_VERSION}" in
-    ''|*[!a-zA-Z0-9.+-]*)
-        echo "Unsupported cursor-agent version: ${VERSION}"
-        exit 1
-        ;;
-esac
 printf '\n[tools]\ncursor-agent = "%s"\n' "${RESOLVED_VERSION}" >> /etc/mise/conf.d/cursor.toml
 mise install --system cursor-agent
 mise reshim --system
 export PATH="/usr/local/share/mise/shims:${PATH}"
 command -v cursor-agent
+command -v agent
 cursor-agent --version
 
 echo "Installing Cursor auth copy hook"
