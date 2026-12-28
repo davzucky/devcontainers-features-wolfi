@@ -8,6 +8,20 @@ HOST=${HOST:-"127.0.0.1"}
 PORT=${PORT:-"3773"}
 WORKSPACE_DIR=${WORKSPACEDIR:-""}
 
+case "${VERSION}" in
+    latest)
+        ;;
+    *)
+        RESOLVED_VERSION=${VERSION#v}
+        case "${RESOLVED_VERSION}" in
+            ''|latest|*[!a-zA-Z0-9.+-]*)
+                printf '%s\n' "Unsupported T3 Code version: ${VERSION}" >&2
+                exit 1
+                ;;
+        esac
+        ;;
+esac
+
 validate_boolean() {
     VARIABLE_NAME="$1"
     VARIABLE_VALUE="$2"
@@ -80,16 +94,30 @@ cat > /etc/mise/conf.d/t3code.toml <<EOF
 t3 = "github:pingdotgg/t3code[version_prefix=v,asset_pattern=t3-*-linux-${ARCH}.tar.gz]"
 EOF
 
-RESOLVED_VERSION=${VERSION#v}
-if [ "${RESOLVED_VERSION}" = "latest" ]; then
-    RESOLVED_VERSION=$(mise latest t3)
-fi
-case "${RESOLVED_VERSION}" in
-    ''|*[!a-zA-Z0-9.+-]*)
-        echo "Unsupported t3 version: ${VERSION}"
+resolve_latest_version() {
+    MISE_LATEST_STATUS=0
+    RESOLVED_VERSION=$(mise latest t3) || MISE_LATEST_STATUS=$?
+    if [ "${MISE_LATEST_STATUS}" -ne 0 ] || [ -z "${RESOLVED_VERSION}" ]; then
+        MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+        printf '%s\n' "Failed to resolve latest T3 Code version via 'mise latest t3' (exit status: ${MISE_LATEST_STATUS}, mise: ${MISE_VERSION_INFO:-unknown})." >&2
+        printf '%s\n' "Diagnostics (MISE_DEBUG=1 mise latest t3):" >&2
+        MISE_DEBUG=1 mise latest t3 >&2 || true
+        printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and github.com/pingdotgg/t3code, or pin an explicit 'version' option (for example: '0.1.13')." >&2
         exit 1
-        ;;
-esac
+    fi
+    case "${RESOLVED_VERSION}" in
+        latest|*[!a-zA-Z0-9.+-]*)
+            MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+            printf '%s\n' "Failed to resolve latest T3 Code version: 'mise latest t3' returned unexpected value '${RESOLVED_VERSION}' (mise: ${MISE_VERSION_INFO:-unknown})." >&2
+            printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and github.com/pingdotgg/t3code, or pin an explicit 'version' option (for example: '0.1.13')." >&2
+            exit 1
+            ;;
+    esac
+}
+
+if [ "${VERSION}" = "latest" ]; then
+    resolve_latest_version
+fi
 printf '\n[tools]\nt3 = "%s"\n' "${RESOLVED_VERSION}" >> /etc/mise/conf.d/t3code.toml
 mise install --system t3
 mise reshim --system

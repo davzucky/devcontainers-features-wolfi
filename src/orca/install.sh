@@ -11,9 +11,10 @@ case "${VERSION}" in
     latest) ;;
     *)
         if ! printf '%s\n' "${VERSION}" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$'; then
-            echo "Unsupported Orca version: ${VERSION}"
+            printf '%s\n' "Unsupported Orca version: ${VERSION}" >&2
             exit 1
         fi
+        RESOLVED_VERSION=${VERSION#v}
         ;;
 esac
 
@@ -82,13 +83,30 @@ cat > /etc/mise/conf.d/orca.toml <<EOF
 orca = 'github:stablyai/orca[asset_pattern=${ASSET},format=raw,rename_exe=orca.AppImage,bin_path=bin,postinstall=/usr/local/share/orca-mise-postinstall.sh]'
 EOF
 
-RESOLVED_VERSION=${VERSION#v}
-if [ "${RESOLVED_VERSION}" = "latest" ]; then
-    RESOLVED_VERSION=$(mise latest orca)
+resolve_latest_version() {
+    MISE_LATEST_STATUS=0
+    RESOLVED_VERSION=$(mise latest orca) || MISE_LATEST_STATUS=$?
+    if [ "${MISE_LATEST_STATUS}" -ne 0 ] || [ -z "${RESOLVED_VERSION}" ]; then
+        MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+        printf '%s\n' "Failed to resolve latest Orca version via 'mise latest orca' (exit status: ${MISE_LATEST_STATUS}, mise: ${MISE_VERSION_INFO:-unknown})." >&2
+        printf '%s\n' "Diagnostics (MISE_DEBUG=1 mise latest orca):" >&2
+        MISE_DEBUG=1 mise latest orca >&2 || true
+        printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and github.com/stablyai/orca, or pin an explicit 'version' option (for example: '1.4.249')." >&2
+        exit 1
+    fi
+    case "${RESOLVED_VERSION}" in
+        latest|*[!a-zA-Z0-9.+-]*)
+            MISE_VERSION_INFO=$(mise --version 2>/dev/null | tail -n 1 || true)
+            printf '%s\n' "Failed to resolve latest Orca version: 'mise latest orca' returned unexpected value '${RESOLVED_VERSION}' (mise: ${MISE_VERSION_INFO:-unknown})." >&2
+            printf '%s\n' "Hint: Verify network/proxy access to mise-versions.jdx.dev and github.com/stablyai/orca, or pin an explicit 'version' option (for example: '1.4.249')." >&2
+            exit 1
+            ;;
+    esac
+}
+
+if [ "${VERSION}" = "latest" ]; then
+    resolve_latest_version
 fi
-case "${RESOLVED_VERSION}" in
-    ''|*[!a-zA-Z0-9.+-]*) echo "Unsupported Orca version: ${RESOLVED_VERSION}"; exit 1 ;;
-esac
 printf '\n[tools]\norca = "%s"\n' "${RESOLVED_VERSION}" >> /etc/mise/conf.d/orca.toml
 mise install --system orca
 mise reshim --system
