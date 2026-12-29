@@ -168,15 +168,7 @@ if [ "${ENABLE_NONROOT_DOCKER}" = "true" ] && [ "${SOURCE_SOCKET}" != "${TARGET_
             CHECK_PID="\$1"
             [ -n "\${CHECK_PID}" ] || return 1
             sudoIf kill -0 "\${CHECK_PID}" 2>/dev/null || return 1
-            CMDLINE=\$(sudoIf sh -c 'test -r "/proc/\$1/cmdline" && tr "\0" " " < "/proc/\$1/cmdline"' _ "\${CHECK_PID}" 2>/dev/null || true)
-            case "\${CMDLINE}" in
-                *socat*"UNIX-LISTEN:${TARGET_SOCKET},fork,mode=660,user=${FEATURE_USER},backlog=128 UNIX-CONNECT:${SOURCE_SOCKET}"*)
-                    return 0
-                    ;;
-                *)
-                    return 1
-                    ;;
-            esac
+            sudoIf sh -c 'test -r "/proc/\$1/cmdline" && printf "%s\0%s\0%s\0" "socat" "\$2" "\$3" | cmp -s - "/proc/\$1/cmdline"' _ "\${CHECK_PID}" "UNIX-LISTEN:${TARGET_SOCKET},fork,mode=660,user=${FEATURE_USER},backlog=128" "UNIX-CONNECT:${SOURCE_SOCKET}" 2>/dev/null
         }
 
         SOCAT_PID_VAL=""
