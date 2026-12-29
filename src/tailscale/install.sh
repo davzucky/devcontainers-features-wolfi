@@ -10,11 +10,6 @@ TUN_MODE=${TUNMODE:-"userspace-networking"}
 SERVE_TARGET=${SERVETARGET:-""}
 SERVE_HTTPS_PORT=${SERVEHTTPSPORT:-"443"}
 
-CONTAINER_HOSTNAME=$(uname -n 2>/dev/null || true)
-if [ -n "${TAILSCALE_DEFAULT_HOSTNAME}" ] && [ "${TAILSCALE_DEFAULT_HOSTNAME}" = "${CONTAINER_HOSTNAME}" ]; then
-    TAILSCALE_DEFAULT_HOSTNAME=""
-fi
-
 validate_boolean() {
     VARIABLE_NAME="$1"
     VARIABLE_VALUE="$2"
@@ -180,15 +175,14 @@ if ! daemon_ready; then
     fi
 fi
 
-AUTH_KEY=""
 if command -v printenv >/dev/null 2>&1; then
-    AUTH_KEY=$(printenv "${AUTH_KEY_ENV_VAR}" 2>/dev/null || true)
+    _TS_AUTH_KEY=$(printenv "${AUTH_KEY_ENV_VAR}" 2>/dev/null || true)
 else
-    eval "AUTH_KEY=\${${AUTH_KEY_ENV_VAR}:-}"
+    eval "_TS_AUTH_KEY=\${${AUTH_KEY_ENV_VAR}:-}"
 fi
 
-if ! authenticated && [ -n "${AUTH_KEY}" ]; then
-    set -- --auth-key="${AUTH_KEY}"
+if ! authenticated && [ -n "${_TS_AUTH_KEY}" ]; then
+    set -- --auth-key="${_TS_AUTH_KEY}"
     if [ -n "${TAILSCALE_HOSTNAME}" ]; then
         set -- "$@" --hostname="${TAILSCALE_HOSTNAME}"
     fi

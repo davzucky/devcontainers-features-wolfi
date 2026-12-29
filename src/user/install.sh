@@ -25,9 +25,19 @@ echo "username: ${USERNAME}"
 if [ "${USERNAME}" = "auto" ] || [ "${USERNAME}" = "automatic" ]; then
     USERNAME=""
     if [ -n "${_REMOTE_USER:-}" ] && [ "${_REMOTE_USER}" != "root" ] && [ "${_REMOTE_USER}" != "0" ]; then
-        if id -u "${_REMOTE_USER}" >/dev/null 2>&1 && [ "$(id -u "${_REMOTE_USER}")" != "0" ]; then
-            USERNAME="${_REMOTE_USER}"
-        fi
+        case "${_REMOTE_USER}" in
+            *[!0-9]*)
+                if ! id -u "${_REMOTE_USER}" >/dev/null 2>&1 || [ "$(id -u "${_REMOTE_USER}")" != "0" ]; then
+                    USERNAME="${_REMOTE_USER}"
+                fi
+                ;;
+            *)
+                RESOLVED_REMOTE_USER="$(awk -v val="${_REMOTE_USER}" -F ":" '$3==val{print $1; exit}' /etc/passwd)"
+                if [ -n "${RESOLVED_REMOTE_USER}" ] && [ "${RESOLVED_REMOTE_USER}" != "root" ]; then
+                    USERNAME="${RESOLVED_REMOTE_USER}"
+                fi
+                ;;
+        esac
     fi
 
     if [ "${USERNAME}" = "" ]; then

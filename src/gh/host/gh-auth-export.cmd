@@ -3,8 +3,8 @@ setlocal
 
 set "TEMP_DIR=%TEMP%"
 if "%TEMP_DIR%"=="" set "TEMP_DIR=%TMP%"
-if "%TEMP_DIR%"=="" set "TEMP_DIR=%SystemRoot%\Temp"
-if "%TEMP_DIR%"=="" set "TEMP_DIR=%USERPROFILE%\AppData\Local\Temp"
+if "%TEMP_DIR%"=="" if defined SystemRoot set "TEMP_DIR=%SystemRoot%\Temp"
+if "%TEMP_DIR%"=="" if defined USERPROFILE set "TEMP_DIR=%USERPROFILE%\AppData\Local\Temp"
 
 set "TARGET_DIR=%TEMP_DIR%\gh"
 set "TARGET_EXPORT=%TARGET_DIR%\auth-status.tsv"

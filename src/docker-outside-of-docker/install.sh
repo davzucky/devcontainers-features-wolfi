@@ -167,11 +167,14 @@ if [ "${ENABLE_NONROOT_DOCKER}" = "true" ] && [ "${SOURCE_SOCKET}" != "${TARGET_
         if [ -f "\${SOCAT_PID}" ]; then
             SOCAT_PID_VAL=\$(cat "\${SOCAT_PID}" 2>/dev/null || true)
         fi
-        if [ -z "\${SOCAT_PID_VAL}" ] || ! sudoIf kill -0 "\${SOCAT_PID_VAL}" 2>/dev/null; then
+        if [ -z "\${SOCAT_PID_VAL}" ] || ! sudoIf kill -0 "\${SOCAT_PID_VAL}" 2>/dev/null || [ ! -S "${TARGET_SOCKET}" ]; then
+            if [ -n "\${SOCAT_PID_VAL}" ] && sudoIf kill -0 "\${SOCAT_PID_VAL}" 2>/dev/null; then
+                sudoIf kill "\${SOCAT_PID_VAL}" 2>/dev/null || true
+            fi
             log "Enabling socket proxy."
             log "Proxying ${SOURCE_SOCKET} to ${TARGET_SOCKET} for ${FEATURE_USER}"
             sudoIf rm -rf "${TARGET_SOCKET}"
-            (sudoIf socat "UNIX-LISTEN:${TARGET_SOCKET},fork,mode=660,user=${FEATURE_USER},backlog=128" "UNIX-CONNECT:${SOURCE_SOCKET}" 2>&1 | sudoIf tee -a "\${SOCAT_LOG}" > /dev/null & echo "\$!" | sudoIf tee "\${SOCAT_PID}" > /dev/null)
+            sudoIf sh -c 'socat "UNIX-LISTEN:\$1,fork,mode=660,user=\$2,backlog=128" "UNIX-CONNECT:\$3" >>"\$4" 2>&1 </dev/null & printf "%s\n" "\$!" >"\$5"' _ "${TARGET_SOCKET}" "${FEATURE_USER}" "${SOURCE_SOCKET}" "\${SOCAT_LOG}" "\${SOCAT_PID}"
         else
             log "Socket proxy already running."
         fi
