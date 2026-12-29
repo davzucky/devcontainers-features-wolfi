@@ -1,7 +1,7 @@
 {
     "name": "pi",
     "id": "pi",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "description": "Installs Pi coding agent on Wolfi base images and optionally copies selected Pi agent configuration into the container running user's home.",
     "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/pi",
     "options": {

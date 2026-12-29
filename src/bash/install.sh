@@ -16,11 +16,11 @@ fi
 echo "Bash installed successfully"
 
 # Add /bin/bash to /etc/shells if it's not already there
-if ! grep -q "^/bin/bash$" /etc/shells; then
+if [ ! -f /etc/shells ] || ! grep -q "^/bin/bash$" /etc/shells; then
     echo "/bin/bash" >> /etc/shells
     echo "Added /bin/bash to /etc/shells"
 else
     echo "/bin/bash is already in /etc/shells"
 fi
 
-echo "Bash is now the default shell"
+echo "Bash setup complete"

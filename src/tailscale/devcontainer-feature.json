@@ -1,7 +1,7 @@
 {
     "name": "tailscale",
     "id": "tailscale",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Installs Tailscale on Wolfi base images and optionally starts a userspace daemon for DevPod workspaces.",
     "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/tailscale",
     "options": {

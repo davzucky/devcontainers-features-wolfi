@@ -122,11 +122,15 @@ chmod +x /usr/local/share/gh-post-start.sh
 if [ "${USE_GIT_AUTH}" = "true" ]; then
     echo "Enabling gh git auth"
     : > /usr/local/share/gh-git-auth.flag
+else
+    rm -f /usr/local/share/gh-git-auth.flag
 fi
 
 if [ "${IMPORT_AUTH}" = "true" ]; then
     echo "Enabling gh auth import"
     : > /usr/local/share/gh-import-auth.flag
+else
+    rm -f /usr/local/share/gh-import-auth.flag
 fi
 
 echo "gh installed successfully"

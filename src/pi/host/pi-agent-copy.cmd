@@ -2,7 +2,9 @@
 setlocal
 
 set "TEMP_DIR=%TEMP%"
-if "%TEMP_DIR%"=="" set "TEMP_DIR=/tmp"
+if "%TEMP_DIR%"=="" set "TEMP_DIR=%TMP%"
+if "%TEMP_DIR%"=="" set "TEMP_DIR=%SystemRoot%\Temp"
+if "%TEMP_DIR%"=="" set "TEMP_DIR=%USERPROFILE%\AppData\Local\Temp"
 
 set "TARGET_ROOT=%TEMP_DIR%\pi"
 set "TARGET_AGENT=%TARGET_ROOT%\agent"

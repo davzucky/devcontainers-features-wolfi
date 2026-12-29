@@ -1,7 +1,7 @@
 {
   "name": "docker-in-docker",
   "id": "docker-in-docker",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Run a Docker daemon inside Wolfi-based development containers using Wolfi packages.",
   "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/docker-in-docker",
   "options": {

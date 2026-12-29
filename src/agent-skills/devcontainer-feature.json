@@ -1,7 +1,7 @@
 {
     "name": "agent-skills",
     "id": "agent-skills",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Copies shared agent skills into the container running user's home.",
     "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/agent-skills",
     "options": {},

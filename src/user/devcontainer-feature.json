@@ -1,7 +1,7 @@
 {
     "name": "user",
     "id": "user",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Create a user and group with the same id.",
     "documentationURL": "https://github.com/davzucky/devcontainers-features-wolfi/tree/main/src/user",
     "options": {

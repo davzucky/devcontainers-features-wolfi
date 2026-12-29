@@ -6,11 +6,11 @@ set -e
 source dev-container-features-test-lib
 
 # Feature-specific tests
-check "default user exists" id vscode
-check "default user in sudo group" groups vscode | grep -q sudo
-check "default user has home directory" [ -d "/home/vscode" ]
-# TODO: Fix this test. Cannot explain why it fails for default vscode user.
-# check "sudo works for default user" sudo -u vscode sudo echo "sudo works"
+check "default user exists" id -u vscode
+check "default user in sudo group" bash -lc "id -nG vscode | tr ' ' '\n' | grep -qx sudo"
+check "default user has home directory" test -d /home/vscode
+check "sudo works for default user" sudo -n true
+check "sudoers file for vscode" sudo test -f /etc/sudoers.d/vscode
 
 # Report result
 reportResults

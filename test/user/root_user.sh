@@ -6,9 +6,10 @@ set -e
 source dev-container-features-test-lib
 
 # Feature-specific tests
-check "root is the current user" [ "$(id -u)" = "0" ]
-check "root is in sudo group" groups root | grep -q sudo
-check "no vscode user exists" bash -c "! grep -q \"^vscode:\" /etc/passwd]"
+check "running as root" bash -lc '[ "$(id -un)" = "root" ]'
+check "root uid is 0" bash -lc '[ "$(id -u)" = "0" ]'
+check "no root sudoers drop-in" test ! -f /etc/sudoers.d/root
+check "no vscode user exists" bash -c '! grep -q "^vscode:" /etc/passwd'
 
 # Report result
 reportResults

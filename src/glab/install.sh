@@ -72,7 +72,7 @@ if [ -f "\${FLAG_FILE}" ] && [ -f "\${SOURCE_CONFIG}" ]; then
     mkdir -p "\${TARGET_DIR}"
     cp "\${SOURCE_CONFIG}" "\${TARGET_CONFIG}"
 
-    if [ -n "\${TARGET_USER}" ] && id -u "\${TARGET_USER}" >/dev/null 2>&1; then
+    if [ "\$(id -u)" = "0" ] && [ -n "\${TARGET_USER}" ] && id -u "\${TARGET_USER}" >/dev/null 2>&1; then
         TARGET_GROUP=\$(id -gn "\${TARGET_USER}" 2>/dev/null || true)
         if [ -n "\${TARGET_GROUP}" ]; then
             chown "\${TARGET_USER}:\${TARGET_GROUP}" "\${TARGET_DIR}" "\${TARGET_CONFIG}"
@@ -133,11 +133,15 @@ chmod +x /usr/local/share/glab-config-copy.sh
 if [ "${COPY_CONFIG}" = "true" ]; then
     echo "Enabling glab config copy"
     : > /usr/local/share/glab-copyconfig.flag
+else
+    rm -f /usr/local/share/glab-copyconfig.flag
 fi
 
 if [ "${USE_GIT_AUTH}" = "true" ]; then
     echo "Enabling glab git auth"
     : > /usr/local/share/glab-git-auth.flag
+else
+    rm -f /usr/local/share/glab-git-auth.flag
 fi
 
 echo "glab installed successfully"
