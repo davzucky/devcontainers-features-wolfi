@@ -163,12 +163,28 @@ if [ "${ENABLE_NONROOT_DOCKER}" = "true" ] && [ "${SOURCE_SOCKET}" != "${TARGET_
         sudoIf groupmod --gid "\${SOCKET_GID}" docker
     else
         # Enable proxy if not already running
+        is_socat_proxy_pid()
+        {
+            CHECK_PID="\$1"
+            [ -n "\${CHECK_PID}" ] || return 1
+            sudoIf kill -0 "\${CHECK_PID}" 2>/dev/null || return 1
+            CMDLINE=\$(sudoIf sh -c 'test -r "/proc/\$1/cmdline" && tr "\0" " " < "/proc/\$1/cmdline"' _ "\${CHECK_PID}" 2>/dev/null || true)
+            case "\${CMDLINE}" in
+                *socat*"${TARGET_SOCKET}"*)
+                    return 0
+                    ;;
+                *)
+                    return 1
+                    ;;
+            esac
+        }
+
         SOCAT_PID_VAL=""
         if [ -f "\${SOCAT_PID}" ]; then
             SOCAT_PID_VAL=\$(cat "\${SOCAT_PID}" 2>/dev/null || true)
         fi
-        if [ -z "\${SOCAT_PID_VAL}" ] || ! sudoIf kill -0 "\${SOCAT_PID_VAL}" 2>/dev/null || [ ! -S "${TARGET_SOCKET}" ]; then
-            if [ -n "\${SOCAT_PID_VAL}" ] && sudoIf kill -0 "\${SOCAT_PID_VAL}" 2>/dev/null; then
+        if ! is_socat_proxy_pid "\${SOCAT_PID_VAL}" || [ ! -S "${TARGET_SOCKET}" ]; then
+            if is_socat_proxy_pid "\${SOCAT_PID_VAL}"; then
                 sudoIf kill "\${SOCAT_PID_VAL}" 2>/dev/null || true
             fi
             log "Enabling socket proxy."

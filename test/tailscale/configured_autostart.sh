@@ -15,7 +15,7 @@ check "invalid runtime authKeyEnvVar rejected with diagnostic" bash -c '
     status=$?
     [ "${status}" -ne 0 ] && printf "%s\n" "${err}" | grep -Fq "Unsupported TAILSCALE_AUTH_KEY_ENV_VAR name: BAD;id"
 '
-check "AUTH_KEY env var name works without collision" bash -c '
+check "AUTH_KEY env var name works without collision" bash -ec '
     tmpdir=$(mktemp -d)
     trap "rm -rf \"${tmpdir}\"" EXIT
     cat > "${tmpdir}/tailscale" <<"STUB"

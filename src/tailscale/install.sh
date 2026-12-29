@@ -87,35 +87,49 @@ cat <<'HOOK_EOF' > /usr/local/share/tailscale-devpod-start.sh
 #!/bin/sh
 set -e
 
-. /usr/local/share/tailscale-devpod.env
+_TS_AUTO_START=$(
+    . /usr/local/share/tailscale-devpod.env
+    printf '%s' "${TAILSCALE_AUTO_START:-${DEFAULT_AUTO_START}}"
+)
 
-AUTO_START="${TAILSCALE_AUTO_START:-${DEFAULT_AUTO_START}}"
-STATE_DIR="${TAILSCALE_STATE_DIR:-${DEFAULT_STATE_DIR}}"
-AUTH_KEY_ENV_VAR="${TAILSCALE_AUTH_KEY_ENV_VAR:-${DEFAULT_AUTH_KEY_ENV_VAR}}"
-TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-${DEFAULT_HOSTNAME}}"
-ADVERTISE_TAGS="${TAILSCALE_ADVERTISE_TAGS:-${DEFAULT_ADVERTISE_TAGS}}"
-TUN_MODE="${TAILSCALE_TUN_MODE:-${DEFAULT_TUN_MODE}}"
-SERVE_TARGET="${TAILSCALE_SERVE_TARGET:-${DEFAULT_SERVE_TARGET}}"
-SERVE_HTTPS_PORT="${TAILSCALE_SERVE_HTTPS_PORT:-${DEFAULT_SERVE_HTTPS_PORT}}"
-
-case "${AUTO_START}" in
+case "${_TS_AUTO_START}" in
     false)
         exit 0
         ;;
     true)
         ;;
     *)
-        echo "Unsupported TAILSCALE_AUTO_START value: ${AUTO_START}" >&2
+        echo "Unsupported TAILSCALE_AUTO_START value: ${_TS_AUTO_START}" >&2
         exit 1
         ;;
 esac
 
-case "${AUTH_KEY_ENV_VAR}" in
+_TS_AUTH_KEY_ENV_VAR=$(
+    . /usr/local/share/tailscale-devpod.env
+    printf '%s' "${TAILSCALE_AUTH_KEY_ENV_VAR:-${DEFAULT_AUTH_KEY_ENV_VAR}}"
+)
+
+case "${_TS_AUTH_KEY_ENV_VAR}" in
     ""|[0-9]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*)
-        echo "Unsupported TAILSCALE_AUTH_KEY_ENV_VAR name: ${AUTH_KEY_ENV_VAR}" >&2
+        echo "Unsupported TAILSCALE_AUTH_KEY_ENV_VAR name: ${_TS_AUTH_KEY_ENV_VAR}" >&2
         exit 1
         ;;
 esac
+
+if command -v printenv >/dev/null 2>&1; then
+    _TS_AUTH_KEY=$(printenv "${_TS_AUTH_KEY_ENV_VAR}" 2>/dev/null || true)
+else
+    eval "_TS_AUTH_KEY=\${${_TS_AUTH_KEY_ENV_VAR}:-}"
+fi
+
+. /usr/local/share/tailscale-devpod.env
+
+STATE_DIR="${TAILSCALE_STATE_DIR:-${DEFAULT_STATE_DIR}}"
+TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-${DEFAULT_HOSTNAME}}"
+ADVERTISE_TAGS="${TAILSCALE_ADVERTISE_TAGS:-${DEFAULT_ADVERTISE_TAGS}}"
+TUN_MODE="${TAILSCALE_TUN_MODE:-${DEFAULT_TUN_MODE}}"
+SERVE_TARGET="${TAILSCALE_SERVE_TARGET:-${DEFAULT_SERVE_TARGET}}"
+SERVE_HTTPS_PORT="${TAILSCALE_SERVE_HTTPS_PORT:-${DEFAULT_SERVE_HTTPS_PORT}}"
 
 case "${TUN_MODE}" in
     userspace-networking|auto)
@@ -173,12 +187,6 @@ if ! daemon_ready; then
         tail -n 80 "${LOG_FILE}" >&2 2>/dev/null || true
         exit 1
     fi
-fi
-
-if command -v printenv >/dev/null 2>&1; then
-    _TS_AUTH_KEY=$(printenv "${AUTH_KEY_ENV_VAR}" 2>/dev/null || true)
-else
-    eval "_TS_AUTH_KEY=\${${AUTH_KEY_ENV_VAR}:-}"
 fi
 
 if ! authenticated && [ -n "${_TS_AUTH_KEY}" ]; then
