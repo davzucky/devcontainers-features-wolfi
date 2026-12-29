@@ -7,6 +7,14 @@
         },
         "remoteUser": "vscode"
     },
+    "remote_user": {
+        "image": "chainguard/wolfi-base:latest",
+        "features": {
+            "bash": {},
+            "user": {}
+        },
+        "remoteUser": "alice"
+    },
     "custom_user": {
         "image": "chainguard/wolfi-base:latest",
         "features": {

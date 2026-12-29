@@ -4,7 +4,7 @@ set -e
 AUTO_START=${AUTOSTART:-"false"}
 STATE_DIR=${STATEDIR:-"/persist/devpod-t3/tailscale"}
 AUTH_KEY_ENV_VAR=${AUTHKEYENVVAR:-"TS_AUTHKEY"}
-HOSTNAME=${HOSTNAME:-""}
+TAILSCALE_DEFAULT_HOSTNAME=${HOSTNAME:-""}
 ADVERTISE_TAGS=${ADVERTISETAGS:-""}
 TUN_MODE=${TUNMODE:-"userspace-networking"}
 SERVE_TARGET=${SERVETARGET:-""}
@@ -17,26 +17,37 @@ validate_boolean() {
         true|false)
             ;;
         *)
-            echo "Unsupported boolean value for ${VARIABLE_NAME}: ${VARIABLE_VALUE}"
+            echo "Unsupported boolean value for ${VARIABLE_NAME}: ${VARIABLE_VALUE}" >&2
+            exit 1
+            ;;
+    esac
+}
+
+validate_env_var_name() {
+    VAR_NAME="$1"
+    case "${VAR_NAME}" in
+        ""|[0-9]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*)
+            echo "Unsupported authKeyEnvVar name: ${VAR_NAME}" >&2
             exit 1
             ;;
     esac
 }
 
 validate_boolean AUTO_START "${AUTO_START}"
+validate_env_var_name "${AUTH_KEY_ENV_VAR}"
 
 case "${TUN_MODE}" in
     userspace-networking|auto)
         ;;
     *)
-        echo "Unsupported Tailscale tun mode: ${TUN_MODE}"
+        echo "Unsupported Tailscale tun mode: ${TUN_MODE}" >&2
         exit 1
         ;;
 esac
 
 case "${SERVE_HTTPS_PORT}" in
     ''|*[!0-9]*)
-        echo "serveHttpsPort must be numeric: ${SERVE_HTTPS_PORT}"
+        echo "serveHttpsPort must be numeric: ${SERVE_HTTPS_PORT}" >&2
         exit 1
         ;;
 esac
@@ -45,42 +56,98 @@ apk update
 apk add --no-cache ca-certificates tailscale
 
 if ! command -v tailscale >/dev/null 2>&1; then
-    echo "tailscale installation failed"
+    echo "tailscale installation failed" >&2
     exit 1
 fi
 
 if ! command -v tailscaled >/dev/null 2>&1; then
-    echo "tailscaled installation failed"
+    echo "tailscaled installation failed" >&2
     exit 1
 fi
 
 mkdir -p /usr/local/share
 
+# Quote values as shell literals, including values containing quotes or spaces.
+write_setting() {
+    printf "%s='%s'\n" "$1" "$(printf '%s' "$2" | sed "s/'/'\\\\''/g")"
+}
+
+{
+    write_setting DEFAULT_AUTO_START "${AUTO_START}"
+    write_setting DEFAULT_STATE_DIR "${STATE_DIR}"
+    write_setting DEFAULT_AUTH_KEY_ENV_VAR "${AUTH_KEY_ENV_VAR}"
+    write_setting DEFAULT_HOSTNAME "${TAILSCALE_DEFAULT_HOSTNAME}"
+    write_setting DEFAULT_ADVERTISE_TAGS "${ADVERTISE_TAGS}"
+    write_setting DEFAULT_TUN_MODE "${TUN_MODE}"
+    write_setting DEFAULT_SERVE_TARGET "${SERVE_TARGET}"
+    write_setting DEFAULT_SERVE_HTTPS_PORT "${SERVE_HTTPS_PORT}"
+} > /usr/local/share/tailscale-devpod.env
+
 cat <<'HOOK_EOF' > /usr/local/share/tailscale-devpod-start.sh
 #!/bin/sh
 set -e
 
-AUTO_START="__AUTO_START__"
-DEFAULT_STATE_DIR="__STATE_DIR__"
-DEFAULT_AUTH_KEY_ENV_VAR="__AUTH_KEY_ENV_VAR__"
-DEFAULT_HOSTNAME="__HOSTNAME__"
-DEFAULT_ADVERTISE_TAGS="__ADVERTISE_TAGS__"
-DEFAULT_TUN_MODE="__TUN_MODE__"
-DEFAULT_SERVE_TARGET="__SERVE_TARGET__"
-DEFAULT_SERVE_HTTPS_PORT="__SERVE_HTTPS_PORT__"
+if [ -n "${TAILSCALE_AUTO_START:-}" ]; then
+    set -- "${TAILSCALE_AUTO_START}"
+else
+    set -- "$(. /usr/local/share/tailscale-devpod.env && printf '%s' "${DEFAULT_AUTO_START}")"
+fi
 
-AUTO_START="${TAILSCALE_AUTO_START:-${AUTO_START}}"
+case "$1" in
+    false)
+        exit 0
+        ;;
+    true)
+        ;;
+    *)
+        echo "Unsupported TAILSCALE_AUTO_START value: $1" >&2
+        exit 1
+        ;;
+esac
+
+if [ -n "${TAILSCALE_AUTH_KEY_ENV_VAR:-}" ]; then
+    set -- "${TAILSCALE_AUTH_KEY_ENV_VAR}"
+else
+    set -- "$(. /usr/local/share/tailscale-devpod.env && printf '%s' "${DEFAULT_AUTH_KEY_ENV_VAR}")"
+fi
+
+case "$1" in
+    ""|[0-9]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*)
+        echo "Unsupported TAILSCALE_AUTH_KEY_ENV_VAR name: $1" >&2
+        exit 1
+        ;;
+esac
+
+if command -v printenv >/dev/null 2>&1; then
+    _TS_AUTH_KEY=$(printenv "$1" 2>/dev/null || true)
+else
+    eval "_TS_AUTH_KEY=\${$1:-}"
+fi
+
+. /usr/local/share/tailscale-devpod.env
+
 STATE_DIR="${TAILSCALE_STATE_DIR:-${DEFAULT_STATE_DIR}}"
-AUTH_KEY_ENV_VAR="${TAILSCALE_AUTH_KEY_ENV_VAR:-${DEFAULT_AUTH_KEY_ENV_VAR}}"
 TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-${DEFAULT_HOSTNAME}}"
 ADVERTISE_TAGS="${TAILSCALE_ADVERTISE_TAGS:-${DEFAULT_ADVERTISE_TAGS}}"
 TUN_MODE="${TAILSCALE_TUN_MODE:-${DEFAULT_TUN_MODE}}"
 SERVE_TARGET="${TAILSCALE_SERVE_TARGET:-${DEFAULT_SERVE_TARGET}}"
 SERVE_HTTPS_PORT="${TAILSCALE_SERVE_HTTPS_PORT:-${DEFAULT_SERVE_HTTPS_PORT}}"
 
-if [ "${AUTO_START}" != "true" ]; then
-    exit 0
-fi
+case "${TUN_MODE}" in
+    userspace-networking|auto)
+        ;;
+    *)
+        echo "Unsupported TAILSCALE_TUN_MODE value: ${TUN_MODE}" >&2
+        exit 1
+        ;;
+esac
+
+case "${SERVE_HTTPS_PORT}" in
+    ''|*[!0-9]*)
+        echo "TAILSCALE_SERVE_HTTPS_PORT must be numeric: ${SERVE_HTTPS_PORT}" >&2
+        exit 1
+        ;;
+esac
 
 mkdir -p "${STATE_DIR}"
 chmod 700 "${STATE_DIR}" 2>/dev/null || true
@@ -124,19 +191,15 @@ if ! daemon_ready; then
     fi
 fi
 
-AUTH_KEY=""
-eval "AUTH_KEY=\${${AUTH_KEY_ENV_VAR}:-}"
-
-if ! authenticated && [ -n "${AUTH_KEY}" ]; then
-    UP_ARGS="--auth-key=${AUTH_KEY}"
+if ! authenticated && [ -n "${_TS_AUTH_KEY}" ]; then
+    set -- --auth-key="${_TS_AUTH_KEY}"
     if [ -n "${TAILSCALE_HOSTNAME}" ]; then
-        UP_ARGS="${UP_ARGS} --hostname=${TAILSCALE_HOSTNAME}"
+        set -- "$@" --hostname="${TAILSCALE_HOSTNAME}"
     fi
     if [ -n "${ADVERTISE_TAGS}" ]; then
-        UP_ARGS="${UP_ARGS} --advertise-tags=${ADVERTISE_TAGS}"
+        set -- "$@" --advertise-tags="${ADVERTISE_TAGS}"
     fi
-    # shellcheck disable=SC2086
-    tailscale --socket="${SOCKET_FILE}" up ${UP_ARGS}
+    tailscale --socket="${SOCKET_FILE}" up "$@"
 fi
 
 if [ -n "${SERVE_TARGET}" ]; then
@@ -147,17 +210,6 @@ if [ -n "${SERVE_TARGET}" ]; then
     tailscale --socket="${SOCKET_FILE}" serve --bg --https="${SERVE_HTTPS_PORT}" "${SERVE_TARGET}"
 fi
 HOOK_EOF
-
-sed -i \
-    -e "s#__AUTO_START__#${AUTO_START}#g" \
-    -e "s#__STATE_DIR__#${STATE_DIR}#g" \
-    -e "s#__AUTH_KEY_ENV_VAR__#${AUTH_KEY_ENV_VAR}#g" \
-    -e "s#__HOSTNAME__#${HOSTNAME}#g" \
-    -e "s#__ADVERTISE_TAGS__#${ADVERTISE_TAGS}#g" \
-    -e "s#__TUN_MODE__#${TUN_MODE}#g" \
-    -e "s#__SERVE_TARGET__#${SERVE_TARGET}#g" \
-    -e "s#__SERVE_HTTPS_PORT__#${SERVE_HTTPS_PORT}#g" \
-    /usr/local/share/tailscale-devpod-start.sh
 
 chmod +x /usr/local/share/tailscale-devpod-start.sh
 
