@@ -170,7 +170,7 @@ if [ "${ENABLE_NONROOT_DOCKER}" = "true" ] && [ "${SOURCE_SOCKET}" != "${TARGET_
             sudoIf kill -0 "\${CHECK_PID}" 2>/dev/null || return 1
             CMDLINE=\$(sudoIf sh -c 'test -r "/proc/\$1/cmdline" && tr "\0" " " < "/proc/\$1/cmdline"' _ "\${CHECK_PID}" 2>/dev/null || true)
             case "\${CMDLINE}" in
-                *socat*"${TARGET_SOCKET}"*)
+                *socat*"UNIX-LISTEN:${TARGET_SOCKET},fork,mode=660,user=${FEATURE_USER},backlog=128 UNIX-CONNECT:${SOURCE_SOCKET}"*)
                     return 0
                     ;;
                 *)

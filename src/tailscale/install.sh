@@ -87,39 +87,41 @@ cat <<'HOOK_EOF' > /usr/local/share/tailscale-devpod-start.sh
 #!/bin/sh
 set -e
 
-_TS_AUTO_START=$(
-    . /usr/local/share/tailscale-devpod.env
-    printf '%s' "${TAILSCALE_AUTO_START:-${DEFAULT_AUTO_START}}"
-)
+if [ -n "${TAILSCALE_AUTO_START:-}" ]; then
+    set -- "${TAILSCALE_AUTO_START}"
+else
+    set -- "$(. /usr/local/share/tailscale-devpod.env && printf '%s' "${DEFAULT_AUTO_START}")"
+fi
 
-case "${_TS_AUTO_START}" in
+case "$1" in
     false)
         exit 0
         ;;
     true)
         ;;
     *)
-        echo "Unsupported TAILSCALE_AUTO_START value: ${_TS_AUTO_START}" >&2
+        echo "Unsupported TAILSCALE_AUTO_START value: $1" >&2
         exit 1
         ;;
 esac
 
-_TS_AUTH_KEY_ENV_VAR=$(
-    . /usr/local/share/tailscale-devpod.env
-    printf '%s' "${TAILSCALE_AUTH_KEY_ENV_VAR:-${DEFAULT_AUTH_KEY_ENV_VAR}}"
-)
+if [ -n "${TAILSCALE_AUTH_KEY_ENV_VAR:-}" ]; then
+    set -- "${TAILSCALE_AUTH_KEY_ENV_VAR}"
+else
+    set -- "$(. /usr/local/share/tailscale-devpod.env && printf '%s' "${DEFAULT_AUTH_KEY_ENV_VAR}")"
+fi
 
-case "${_TS_AUTH_KEY_ENV_VAR}" in
+case "$1" in
     ""|[0-9]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*)
-        echo "Unsupported TAILSCALE_AUTH_KEY_ENV_VAR name: ${_TS_AUTH_KEY_ENV_VAR}" >&2
+        echo "Unsupported TAILSCALE_AUTH_KEY_ENV_VAR name: $1" >&2
         exit 1
         ;;
 esac
 
 if command -v printenv >/dev/null 2>&1; then
-    _TS_AUTH_KEY=$(printenv "${_TS_AUTH_KEY_ENV_VAR}" 2>/dev/null || true)
+    _TS_AUTH_KEY=$(printenv "$1" 2>/dev/null || true)
 else
-    eval "_TS_AUTH_KEY=\${${_TS_AUTH_KEY_ENV_VAR}:-}"
+    eval "_TS_AUTH_KEY=\${$1:-}"
 fi
 
 . /usr/local/share/tailscale-devpod.env
